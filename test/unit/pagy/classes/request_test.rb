@@ -82,13 +82,7 @@ describe 'Pagy::Request Specs' do
       _(req.resolve_page).must_equal 10
     end
 
-    it 'extracts page from nested params (root_key)' do
-      opts = default_options.merge(root_key: 'search', request: { params: { 'search' => { 'page' => '10' } } })
-      req = Pagy::Request.new(opts)
-      _(req.resolve_page).must_equal 10
-    end
-
-    it 'ignores flat params when root_key' do
+    it 'ignores flat params when nested params (root_key)' do
       opts = default_options.merge(root_key: 'page', request: { params: { 'page' => '5' } })
       req = Pagy::Request.new(opts)
       _(req.resolve_page).must_equal 1
@@ -133,11 +127,19 @@ describe 'Pagy::Request Specs' do
         _(req.resolve_limit).must_equal 50
       end
 
-      it 'extracts limit from nested params' do
+      it 'extracts limit from nested params (root_key)' do
         opts[:root_key] = 'search'
         opts[:request][:params] = { 'search' => { 'limit' => 40 } }
         req = Pagy::Request.new(opts)
         _(req.resolve_limit).must_equal 40
+      end
+
+      it 'ignores flat params when nested params (root_key)' do
+        opts[:root_key] = 'search'
+        opts[:limit] = 20
+        opts[:request][:params] = { 'limit' => 10 }
+        req = Pagy::Request.new(opts)
+        _(req.resolve_limit).must_equal 20
       end
 
       it 'returns options limit if params missing' do
