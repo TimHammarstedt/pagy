@@ -5,7 +5,7 @@ class Pagy
   # Resolve the :page and :limit options from params.
   class Request
     def initialize(options)
-      @options = options
+      @options = DEFAULT.merge(options)
       request  = @options[:request]
       @base_url, @path, @params, @cookie =
         if request.is_a?(Hash)
@@ -19,21 +19,22 @@ class Pagy
     attr_reader :base_url, :path, :params, :cookie
 
     def resolve_page(force_integer: true)
-      page_key = @options[:page_key] || DEFAULT[:page_key]
-      page     = @params.dig(@options[:root_key], page_key) || @params[page_key]
-      return [page.to_s.to_i, 1].max if force_integer
+      root_params = @options[:root_key] ? @params[@options[:root_key]] : @params
+      page        = root_params.try(:dig, @options[:page_key])
 
-      page if page.is_a?(String) && !page.empty?
+      if force_integer
+        [page.to_s.to_i, 1].max
+      elsif page.is_a?(String) && !page.empty?
+        page
+      end
     end
 
     def resolve_limit
-      default   = @options[:limit] || DEFAULT[:limit]
-      max_limit = @options[:client_max_limit]
-      return default unless max_limit
+      root_params     = @options[:root_key] ? @params[@options[:root_key]] : @params
+      limit           = root_params&.dig(@options[:limit_key]).to_s.to_i.nonzero? || @options[:limit]
+      max_limit       = @options[:client_max_limit] || @options[:limit]
 
-      limit_key = @options[:limit_key] || DEFAULT[:limit_key]
-      limit     = (@params.dig(@options[:root_key], limit_key) || @params[limit_key]).to_s.to_i
-      limit.zero? ? default : [limit, max_limit].min
+      limit.clamp(1, max_limit)
     end
 
     private
