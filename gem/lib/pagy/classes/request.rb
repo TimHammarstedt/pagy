@@ -7,12 +7,13 @@ class Pagy
     def initialize(options)
       @options = DEFAULT.merge(options)
       request  = @options[:request]
-      @base_url, @path, @params, @cookie =
+      @base_url, @path, params, @cookie =
         if request.is_a?(Hash)
           request.values_at(:base_url, :path, :params, :cookie)
         else
           [request.base_url, request.path, get_params(request), request.cookies['pagy']]
         end
+      @params = clean_params(params).freeze
       freeze
     end
 
@@ -20,7 +21,7 @@ class Pagy
 
     def resolve_page(force_integer: true)
       root_params = @options[:root_key] ? @params[@options[:root_key]] : @params
-      page        = root_params.try(:dig, @options[:page_key])
+      page        = root_params&.dig(@options[:page_key])
 
       if force_integer
         [page.to_s.to_i, 1].max
@@ -40,7 +41,13 @@ class Pagy
     private
 
     def get_params(request)
-      request.GET.merge(request.POST).to_h.freeze
+      request.GET.merge(request.POST).to_h
+    end
+
+    def clean_params(params)
+      params[@options[:root_key]] = {} if @options[:root_key] && params[@options[:root_key]].is_a?(String)
+
+      params
     end
   end
 end
