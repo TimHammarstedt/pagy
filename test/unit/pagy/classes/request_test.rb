@@ -82,6 +82,12 @@ describe 'Pagy::Request Specs' do
       _(req.resolve_page).must_equal 10
     end
 
+    it 'ignores flat params when nested params (root_key)' do
+      opts = default_options.merge(root_key: 'page', request: { params: { 'page' => '10' } })
+      req = Pagy::Request.new(opts)
+      _(req.resolve_page).must_equal 1
+    end
+
     it 'returns raw value if force_integer is false' do
       req = Pagy::Request.new(default_options.merge(request: { params: { 'page' => '5' } }))
       _(req.resolve_page(force_integer: false)).must_equal '5'
